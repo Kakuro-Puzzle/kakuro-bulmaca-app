@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Kakuro</title>
+<meta name="theme-color" content="#2340c8">
+<meta name="description" content="Kolay, orta ve zor seviyelerde, internetsiz oynanan Kakuro bulmacası.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kakuro">
+<style>
+@font-face{font-family:Rubik;font-weight:400;font-display:swap;src:url(fonts/rubik-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Rubik;font-weight:400;font-display:swap;src:url(fonts/rubik-latin-ext-400-normal.woff2) format('woff2');unicode-range:U+0100-02AF,U+0304,U+0308,U+0329,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Rubik;font-weight:500;font-display:swap;src:url(fonts/rubik-latin-500-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Rubik;font-weight:500;font-display:swap;src:url(fonts/rubik-latin-ext-500-normal.woff2) format('woff2');unicode-range:U+0100-02AF,U+0304,U+0308,U+0329,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Rubik;font-weight:700;font-display:swap;src:url(fonts/rubik-latin-700-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Rubik;font-weight:700;font-display:swap;src:url(fonts/rubik-latin-ext-700-normal.woff2) format('woff2');unicode-range:U+0100-02AF,U+0304,U+0308,U+0329,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+/* VOICE: oyun salonu masası — net, sakin, odaklı; bulmaca dergisinin sayfası gibi.
+   IDEA: kobalt zemine yerleştirilmiş, mürekkep ipuçlu bir kakuro kartı.
+   PICTURE: tahtanın kendisi; ilk ekranın yarısından fazlası.
+   COLOUR and TYPE: kobalt zemin, gece mürekkebi ipuçları, sarı seçim; Rubik.
+   LAYOUT: üstte başlık + zorluk, solda tahta, sağda tuş takımı ve kombinasyonlar; dar ekranda alt alta. */
+:root{color-scheme:light dark;
+--bg:light-dark(#2340c8,#0c1550);--bg2:light-dark(#1a32a8,#091040);
+--ink:#fff;--muted:light-dark(#c9d3ff,#9eabe6);
+--cell:light-dark(#ffffff,#e9ecf7);--cellInk:#0b1240;--clue:#0b1240;--clueInk:#fff;
+--acc:#ffd23f;--peer:light-dark(#dfe6ff,#c9d1ee);--err:#e5374d;--hint:#1a7f5a;--btn:light-dark(#3654d8,#18237a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+body{margin:0;overscroll-behavior:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:radial-gradient(1200px 600px at 20% -10%,rgba(255,255,255,.12),transparent 60%),var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;min-height:100vh;overflow-x:clip}
+header{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;max-width:1080px;margin:0 auto;padding:20px max(4vw,14px) 8px}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.05;margin:0;font-weight:700;letter-spacing:-.01em}
+h1 small{display:block;font-size:14px;font-weight:400;color:var(--muted);letter-spacing:0;margin-top:4px}
+.seg{display:flex;background:var(--bg2);border-radius:14px;padding:4px;gap:4px}
+.seg button{border:0;background:transparent;color:var(--ink);font:500 16px Rubik,sans-serif;padding:0 18px;min-height:44px;border-radius:10px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--acc);color:var(--cellInk)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;max-width:1080px;margin:0 auto;padding:8px max(4vw,14px) 32px;align-items:start}
+.wrap{position:relative;width:min(100%,640px,max(300px,calc(100vh - 150px)))}
+#board{--n:6;display:grid;grid-template-columns:repeat(var(--n),1fr);gap:2px;background:var(--clue);padding:2px;border-radius:12px;width:100%;aspect-ratio:1;container-type:inline-size;box-shadow:0 24px 50px -20px rgba(0,0,20,.6),0 0 0 6px rgba(255,255,255,.08);user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.c{position:relative;aspect-ratio:1;border-radius:3px}
+.k{background:var(--clue)}
+.k.s{background:linear-gradient(to top right,transparent calc(50% - .6px),rgba(255,255,255,.4) 50%,transparent calc(50% + .6px)),var(--clue)}
+.k span{position:absolute;color:var(--clueInk);font-weight:500;font-size:calc(100cqi / var(--n) * .27);line-height:1}
+.k .ac{top:12%;right:10%}.k .dn{bottom:12%;left:10%}
+.k span.bad{color:var(--err);background:#fff;border-radius:3px;padding:0 2px}
+.k span.ok{color:var(--acc)}
+.w{background:var(--cell);color:var(--cellInk);cursor:pointer;display:grid;place-items:center;transition:background .12s}
+.w.peer{background:var(--peer)}
+.w.sel{background:var(--acc)}
+.w .v{font-size:calc(100cqi / var(--n) * .55);font-weight:500;line-height:1}
+.w.hint .v{color:var(--hint)}
+.w.err .v,.w.wrong .v{color:var(--err)}
+.w.wrong{box-shadow:inset 0 0 0 3px var(--err)}
+.nt{position:absolute;inset:6%;display:grid;grid-template-columns:repeat(3,1fr);font-size:calc(100cqi / var(--n) * .2);line-height:1;color:#3a4580;text-align:center;align-items:center}
+aside{display:grid;gap:14px}
+.stats{display:flex;justify-content:space-between;align-items:baseline;background:var(--bg2);border-radius:14px;padding:12px 16px}
+.stats b{font-size:28px;font-variant-numeric:tabular-nums;font-weight:500}
+.stats span{color:var(--muted);font-size:14px}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pad button,.tools button{border:0;background:var(--btn);color:var(--ink);font:500 22px Rubik,sans-serif;min-height:52px;border-radius:12px;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,30,.35)}
+.pad button:active,.tools button:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,30,.35)}
+.tools{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tools button{font-size:14px;min-height:46px}
+.tools button[aria-pressed=true]{background:var(--acc);color:var(--cellInk)}
+button{touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.combo{background:var(--bg2);border-radius:14px;padding:12px 16px;font-size:14px;min-height:96px}
+.combo h3{margin:0 0 6px;font-size:14px;font-weight:500;color:var(--muted)}
+.combo .row{margin-bottom:8px}.combo .row:last-child{margin-bottom:0}
+.combo .lab{display:block;margin-bottom:4px}
+.chip{display:inline-block;margin:0 4px 4px 0;padding:2px 8px;border-radius:8px;background:rgba(255,255,255,.14);font-variant-numeric:tabular-nums;white-space:nowrap}
+.chip.off{opacity:.3;text-decoration:line-through}
+.help{color:var(--muted);font-size:14px;margin:0}
+#over{position:absolute;inset:0;display:none;place-items:center;background:rgba(8,14,60,.72);border-radius:12px;backdrop-filter:blur(2px)}
+#over.on{display:grid}
+#over div{background:var(--cell);color:var(--cellInk);border-radius:16px;padding:24px 28px;text-align:center;max-width:86%;box-shadow:0 20px 40px rgba(0,0,0,.4)}
+#over h2{margin:0 0 6px;font-size:32px;line-height:1.1}
+#over p{margin:0 0 16px}
+#over button{border:0;background:var(--acc);color:var(--cellInk);font:500 16px Rubik,sans-serif;min-height:44px;padding:0 20px;border-radius:10px;cursor:pointer}
+#busy{position:absolute;inset:0;display:none;place-items:center;font-size:18px;background:rgba(8,14,60,.55);border-radius:12px}
+#busy.on{display:grid}
+@media(prefers-reduced-motion:no-preference){.w.win{animation:pop .5s ease both}@keyframes pop{50%{transform:scale(1.12);background:var(--acc)}}}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}.wrap{width:min(100%,600px);margin:0 auto}aside{max-width:600px;width:100%;margin:0 auto}.pad{grid-template-columns:repeat(5,1fr)}.pad button{min-height:48px}}
+@media(max-width:600px){h1 small{display:none}}
+@media(max-width:600px){
+ body{min-height:100dvh;display:flex;flex-direction:column}
+ header{width:100%;padding:8px 12px 4px;gap:10px;flex-wrap:nowrap}
+ h1{font-size:28px}
+ .seg{width:auto;flex:1;max-width:280px;margin-left:auto}.seg button{flex:1}.seg button{min-height:40px;font-size:15px;padding:0 6px}
+ main{flex:1;padding:6px 10px 10px;gap:10px;align-content:start}
+ .wrap{width:min(100%,max(240px,calc(100dvh - 360px - env(safe-area-inset-top) - env(safe-area-inset-bottom))))}
+ aside{gap:8px}
+ .stats{padding:4px 12px;border-radius:10px}.stats b{font-size:18px}.stats br{display:none}.stats>div{display:flex;gap:10px;align-items:baseline}
+ .pad{gap:6px}.pad button{min-height:46px;font-size:21px}
+ .tools{grid-template-columns:repeat(6,1fr);gap:6px}.tools button{font-size:12px;min-height:42px;padding:0 2px;line-height:1.1}
+ .combo{padding:6px 10px;min-height:0;font-size:13px}.combo .row{white-space:nowrap;overflow-x:auto;scrollbar-width:none}.combo .row::-webkit-scrollbar{display:none}.combo .chip{margin-bottom:0}.combo h3{display:none}.combo .row{margin-bottom:4px}.combo .lab{display:inline;margin-right:6px}
+ .combo .help{font-size:13px}
+ aside>p.help{display:none}
+}
+
+</style>
+</head>
+<body>
+<header>
+  <h1>Kakuro<small>Her satır ve sütun, ipucundaki toplamı 1–9 arası tekrarsız rakamlarla tutturmalı.</small></h1>
+  <div class="seg" role="group" aria-label="Zorluk">
+    <button data-lv="kolay">Kolay</button><button data-lv="orta">Orta</button><button data-lv="zor">Zor</button>
+  </div>
+</header>
+<main>
+  <div class="wrap">
+    <div id="board" aria-label="Kakuro tahtası"></div>
+    <div id="busy">Bulmaca hazırlanıyor…</div>
+    <div id="over"><div><h2>Tebrikler!</h2><p id="overTxt"></p><button id="again">Yeni bulmaca</button></div></div>
+  </div>
+  <aside>
+    <div class="stats"><div><span id="lvName">Kolay</span><br><b id="time">00:00</b></div><span id="best"></span></div>
+    <div class="pad" id="pad"></div>
+    <div class="tools">
+      <button id="bNote" aria-pressed="false">Not</button>
+      <button id="bDel">Sil</button>
+      <button id="bUndo">Geri al</button>
+      <button id="bCheck">Kontrol</button>
+      <button id="bHint">İpucu</button>
+      <button id="bNew">Yeni</button>
+    </div>
+    <div class="combo" id="combo"><h3>Olası kombinasyonlar</h3><p class="help">Bir kutu seç; o kutunun satır ve sütun toplamları için olası rakam grupları burada görünür.</p></div>
+    <p class="help">Klavye: 1–9 yaz, ok tuşlarıyla gez, N ile not modu, Sil/Backspace ile temizle, Ctrl+Z geri al.</p>
+  </aside>
+</main>
+<script>
+{
+const $=s=>document.querySelector(s);
+const LV={kolay:{n:6,d:.2,name:'Kolay'},orta:{n:8,d:.2,name:'Orta'},zor:{n:10,d:.2,name:'Zor'}};
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+/* ---------- Üretici ---------- */
+function runLen(g,r,c,dr,dc){let n=1,i=r-dr,j=c-dc;while(i>=0&&j>=0&&g[i][j]){n++;i-=dr;j-=dc}i=r+dr;j=c+dc;while(i<g.length&&j<g.length&&g[i][j]){n++;i+=dr;j+=dc}return n}
+function genLayout(N,dens){
+  for(let t=0;t<2000;t++){
+    const g=Array.from({length:N},(_,r)=>Array.from({length:N},(_,c)=>r>0&&c>0?1:0));
+    for(let r=1;r<N;r++)for(let c=1;c<N;c++)if(Math.random()<dens){g[r][c]=0;g[N-r][N-c]=0}
+    let ch=true;
+    while(ch){ch=false;
+      for(let r=1;r<N;r++)for(let c=1;c<N;c++)if(g[r][c]){
+        const h=runLen(g,r,c,0,1),v=runLen(g,r,c,1,0);
+        if(h<2||v<2){g[r][c]=0;g[N-r][N-c]=0;ch=true}
+      }}
+    const cells=[];for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(g[r][c])cells.push(r*N+c);
+    if(cells.length<(N-1)*(N-1)*.6)continue;
+    const seen=new Set([cells[0]]),st=[cells[0]];
+    while(st.length){const x=st.pop(),r=x/N|0,c=x%N;for(const[a,b]of[[r+1,c],[r-1,c],[r,c+1],[r,c-1]])if(a>=0&&b>=0&&a<N&&b<N&&g[a][b]&&!seen.has(a*N+b)){seen.add(a*N+b);st.push(a*N+b)}}
+    if(seen.size===cells.length)return g;
+  }
+  return null;
+}
+function buildRuns(g){
+  const N=g.length,runs=[],cr=g.map(row=>row.map(()=>({h:-1,v:-1})));
+  for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(!g[r][c]){
+    if(c+1<N&&g[r][c+1]){const cells=[];for(let k=c+1;k<N&&g[r][k];k++)cells.push([r,k]);runs.push({d:'h',r,c,cells,sum:0});cells.forEach(([a,b])=>cr[a][b].h=runs.length-1)}
+    if(r+1<N&&g[r+1][c]){const cells=[];for(let k=r+1;k<N&&g[k][c];k++)cells.push([k,c]);runs.push({d:'v',r,c,cells,sum:0});cells.forEach(([a,b])=>cr[a][b].v=runs.length-1)}
+  }
+  return{runs,cr};
+}
+function whiteCells(g){const o=[];g.forEach((row,r)=>row.forEach((x,c)=>{if(x)o.push([r,c])}));return o}
+function fill(g,runs,cr,bias){
+  const cells=whiteCells(g),sol=g.map(r=>r.map(()=>0)),used=runs.map(()=>0),bs=runs.map(()=>Math.random()<.5?-1:1);let nodes=0;
+  const order=(a)=>{const w=bs[a.h]+bs[a.v];return[1,2,3,4,5,6,7,8,9].map(d=>[d,w*bias*(d-5)+Math.random()*4]).sort((x,y)=>y[1]-x[1]).map(x=>x[0])};
+  const bt=i=>{if(i===cells.length)return true;if(++nodes>30000)return false;
+    const[r,c]=cells[i],a=cr[r][c];
+    for(const d of order(a)){const m=1<<d;if((used[a.h]|used[a.v])&m)continue;
+      used[a.h]|=m;used[a.v]|=m;sol[r][c]=d;if(bt(i+1))return true;used[a.h]&=~m;used[a.v]&=~m}
+    sol[r][c]=0;return false};
+  return bt(0)?sol:null;
+}
+const PC=new Uint8Array(1024),MS=new Uint8Array(1024);for(let m=0;m<1024;m++){let p=0,s=0;for(let d=1;d<=9;d++)if(m>>d&1){p++;s+=d}PC[m]=p;MS[m]=s}
+const FL=Array.from({length:10},()=>new Int32Array(1024)),BL=Array.from({length:11},()=>new Int32Array(1024));let stamp=0;
+const LF=Array.from({length:10},()=>new Int16Array(1024)),LN=new Int16Array(11);
+function propagate(g,runs,cr){
+  const N=g.length,cand=g.map(r=>r.map(x=>x?1022:0));
+  const q=runs.map((_,i)=>i),inq=runs.map(()=>true);
+  while(q.length){const ri=q.shift();inq[ri]=false;const R=runs[ri],k=R.cells.length,S=R.sum;stamp++;
+    LF[0][0]=0;LN[0]=1;
+    for(let i=0;i<k;i++){const[r,c]=R.cells[i],ci=cand[r][c],lst=LF[i+1],fl=FL[i+1];let n=0;
+      for(let j=0;j<LN[i];j++){const m=LF[i][j];let a=ci&~m;while(a){const b=a&-a;a^=b;const mm=m|b;if(MS[mm]<=S&&fl[mm]!==stamp){fl[mm]=stamp;lst[n++]=mm}}}LN[i+1]=n}
+    const bk=BL[k];for(let j=0;j<LN[k];j++){const m=LF[k][j];if(MS[m]===S)bk[m]=stamp}
+    for(let i=k-1;i>=0;i--){const[r,c]=R.cells[i],ci=cand[r][c],nb=BL[i+1],cb=BL[i];let al=0;
+      for(let j=0;j<LN[i];j++){const m=LF[i][j];let a=ci&~m;while(a){const b=a&-a;a^=b;if(nb[m|b]===stamp){cb[m]=stamp;al|=b}}}
+      if(al!==ci){cand[r][c]=al;const x=cr[r][c],o=x.h===ri?x.v:x.h;if(!inq[o]){inq[o]=true;q.push(o)}}}
+  }
+  let extra=0;for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(g[r][c])extra+=PC[cand[r][c]]-1;
+  return{extra,cand};
+}
+
+function setSums(runs,sol){runs.forEach(R=>R.sum=R.cells.reduce((s,[r,c])=>s+sol[r][c],0))}
+// Tepe tırmanma: aday elemesiyle tam çözülemeyen kutulardan birinin rakamını değiştir,
+// belirsizliği artırmayan değişikliği tut. Sonuç: tek çözümlü ve tahminsiz çözülebilir bulmaca.
+function generate(lv){
+  const L=LV[lv];
+  while(true){
+    const g=genLayout(L.n,L.d);if(!g)continue;
+    const{runs,cr}=buildRuns(g),cells=whiteCells(g);
+    const sol=fill(g,runs,cr,0);if(!sol)continue;
+    setSums(runs,sol);
+    let last=propagate(g,runs,cr);
+    for(let it=0;it<200;it++){
+      if(last.extra===0)return{g,runs,sol};
+      const amb=cells.filter(([r,c])=>PC[last.cand[r][c]]>1);
+      const[r,c]=amb[Math.random()*amb.length|0],a=cr[r][c];
+      const usedD=new Set([...runs[a.h].cells,...runs[a.v].cells].map(([x,y])=>sol[x][y]));
+      const opts=[1,2,3,4,5,6,7,8,9].filter(d=>!usedD.has(d));if(!opts.length)continue;
+      const old=sol[r][c];sol[r][c]=opts[Math.random()*opts.length|0];setSums(runs,sol);
+      const nx=propagate(g,runs,cr);
+      if(nx.extra<=last.extra)last=nx;else{sol[r][c]=old;setSums(runs,sol)}
+    }
+  }
+}
+function combos(sum,len){const o=[];const go=(start,k,s,acc)=>{if(k===0){if(s===0)o.push(acc.slice());return}for(let d=start;d<=9&&d<=s;d++){acc.push(d);go(d+1,k-1,s-d,acc);acc.pop()}};go(1,len,sum,[]);return o}
+
+/* ---------- Durum ---------- */
+let S=null,sel=null,noteMode=false,cr=null,els=[],timer=null,wrongShown=false;
+const board=$('#board');
+const fmt=t=>String(t/60|0).padStart(2,'0')+':'+String(t%60).padStart(2,'0');
+function save(){store.set('kakuro-save',S)}
+function startGame(lv,saved){
+  $('#over').classList.remove('on');
+  const go=()=>{
+    if(saved)S=saved;
+    else{const p=generate(lv);S={lv,g:p.g,runs:p.runs,sol:p.sol,user:p.g.map(r=>r.map(()=>0)),notes:p.g.map(r=>r.map(()=>0)),lock:p.g.map(r=>r.map(()=>0)),t:0,hints:0,done:false,hist:[]}}
+    cr=buildRuns(S.g).cr;
+    sel=null;wrongShown=false;
+    const f=whiteCells(S.g).find(([r,c])=>!S.user[r][c]);if(f)sel=f;
+    build();save();
+    $('#busy').classList.remove('on');
+    if(S.done)showWin();
+  };
+  document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lv===lv));
+  $('#lvName').textContent=LV[lv].name;
+  const best=(store.get('kakuro-best')||{})[lv];$('#best').textContent=best?'En iyi: '+fmt(best):'';
+  if(saved)go();else{$('#busy').classList.add('on');setTimeout(go,30)}
+}
+function build(){
+  const N=S.g.length;board.style.setProperty('--n',N);board.innerHTML='';els=[];
+  const clue=new Map();S.runs.forEach((R,i)=>{const k=R.r*N+R.c;if(!clue.has(k))clue.set(k,{});clue.get(k)[R.d]=i});
+  for(let r=0;r<N;r++){els[r]=[];for(let c=0;c<N;c++){
+    const d=document.createElement('div');
+    if(S.g[r][c]){d.className='c w';d.dataset.r=r;d.dataset.c=c;d.setAttribute('role','button')}
+    else{const q=clue.get(r*N+c);d.className='c k'+(q?' s':'');
+      if(q){if(q.h!=null)d.insertAdjacentHTML('beforeend',`<span class="ac" data-run="${q.h}">${S.runs[q.h].sum}</span>`);
+            if(q.v!=null)d.insertAdjacentHTML('beforeend',`<span class="dn" data-run="${q.v}">${S.runs[q.v].sum}</span>`)}}
+    board.appendChild(d);els[r][c]=d}}
+  render();
+}
+function render(){
+  const N=S.g.length,err=new Set();
+  const runEls=board.querySelectorAll('.k span');
+  const status=S.runs.map(R=>{const vals=R.cells.map(([r,c])=>S.user[r][c]).filter(Boolean);
+    R.cells.forEach(([r,c])=>{const v=S.user[r][c];if(v&&vals.indexOf(v)!==vals.lastIndexOf(v))err.add(r*N+c)});
+    const s=vals.reduce((a,b)=>a+b,0);
+    if(vals.length===R.cells.length)return s===R.sum&&new Set(vals).size===vals.length?'ok':'bad';
+    return s>=R.sum&&vals.length?'bad':''});
+  runEls.forEach(sp=>{sp.className=sp.className.replace(/ ?(ok|bad)/g,'')+(status[sp.dataset.run]?' '+status[sp.dataset.run]:'')});
+  const peers=new Set();
+  if(sel){const a=cr[sel[0]][sel[1]];[a.h,a.v].forEach(i=>S.runs[i].cells.forEach(([r,c])=>peers.add(r*N+c)))}
+  for(let r=0;r<N;r++)for(let c=0;c<N;c++){if(!S.g[r][c])continue;const d=els[r][c],v=S.user[r][c];
+    const isSel=sel&&sel[0]===r&&sel[1]===c;
+    d.className='c w'+(isSel?' sel':peers.has(r*N+c)?' peer':'')+(err.has(r*N+c)?' err':'')+(S.lock[r][c]?' hint':'')+(wrongShown&&v&&v!==S.sol[r][c]?' wrong':'');
+    if(v)d.innerHTML=`<span class="v">${v}</span>`;
+    else if(S.notes[r][c]){let h='<div class="nt">';for(let k=1;k<=9;k++)h+=`<span>${S.notes[r][c]>>k&1?k:''}</span>`;d.innerHTML=h+'</div>'}
+    else d.innerHTML='';
+    d.setAttribute('aria-label',`Satır ${r} sütun ${c}${v?', '+v:', boş'}`)}
+  $('#time').textContent=fmt(S.t);
+  $('#bNote').setAttribute('aria-pressed',noteMode);
+  renderCombos();
+  return status;
+}
+function renderCombos(){
+  const box=$('#combo');
+  if(!sel){box.innerHTML='<h3>Olası kombinasyonlar</h3><p class="help">Bir kutu seç; o kutunun satır ve sütun toplamları için olası rakam grupları burada görünür.</p>';return}
+  const a=cr[sel[0]][sel[1]];let h='<h3>Olası kombinasyonlar</h3>';
+  for(const[i,lab]of[[a.h,'Yatay'],[a.v,'Dikey']]){const R=S.runs[i];
+    const have=R.cells.map(([r,c])=>S.user[r][c]).filter(Boolean);
+    const cs=combos(R.sum,R.cells.length);
+    h+=`<div class="row"><span class="lab">${lab}: ${R.sum} / ${R.cells.length} kutu</span>`+
+      cs.slice(0,14).map(x=>`<span class="chip${have.every(v=>x.includes(v))?'':' off'}">${x.join(' ')}</span>`).join('')+(cs.length>14?`<span class="chip">+${cs.length-14}</span>`:'')+'</div>'}
+  box.innerHTML=h;
+}
+function snap(){S.hist.push(JSON.stringify([S.user,S.notes]));if(S.hist.length>200)S.hist.shift()}
+const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
+function input(d){
+  if(!sel||S.done)return;const[r,c]=sel;if(S.lock[r][c])return;
+  wrongShown=false;snap();
+  if(d===0){S.user[r][c]=0;S.notes[r][c]=0}
+  else if(noteMode&&!S.user[r][c]){S.notes[r][c]^=1<<d}
+  else{
+    S.user[r][c]=S.user[r][c]===d?0:d;S.notes[r][c]=0;
+    if(S.user[r][c]){const a=cr[r][c];[a.h,a.v].forEach(i=>S.runs[i].cells.forEach(([x,y])=>S.notes[x][y]&=~(1<<d)))}
+  }
+  buzz(8);afterChange();
+}
+function afterChange(){
+  const st=render();save();
+  if(st.every(x=>x==='ok')){S.done=true;sel=null;render();save();
+    const b=store.get('kakuro-best')||{};if(!b[S.lv]||S.t<b[S.lv]){b[S.lv]=S.t;store.set('kakuro-best',b)}
+    els.flat().forEach((e,i)=>{if(e.classList.contains('w')){e.style.animationDelay=(i%17)*25+'ms';e.classList.add('win')}});
+    buzz([30,60,30]);setTimeout(showWin,700)}
+}
+function showWin(){
+  const b=(store.get('kakuro-best')||{})[S.lv];
+  $('#overTxt').textContent=`${LV[S.lv].name} bulmacayı ${fmt(S.t)} sürede çözdün`+(S.hints?` (${S.hints} ipucu)`:'')+(b?`. En iyi süren: ${fmt(b)}.`:'.');
+  $('#best').textContent=b?'En iyi: '+fmt(b):'';
+  $('#over').classList.add('on');
+}
+function move(dr,dc){
+  const N=S.g.length;if(!sel){sel=whiteCells(S.g)[0];return render()}
+  let[r,c]=sel;
+  while(true){r+=dr;c+=dc;if(r<0||c<0||r>=N||c>=N)return;if(S.g[r][c]){sel=[r,c];return render()}}
+}
+
+/* ---------- Olaylar ---------- */
+const pad=$('#pad');pad.innerHTML=[1,2,3,4,5,6,7,8,9].map(d=>`<button data-d="${d}" aria-label="${d}">${d}</button>`).join('')+'<button data-d="0" aria-label="Sil">⌫</button>';
+pad.addEventListener('click',e=>{const b=e.target.closest('button');if(b)input(+b.dataset.d)});
+board.addEventListener('click',e=>{const d=e.target.closest('.w');if(!d||S.done)return;sel=[+d.dataset.r,+d.dataset.c];render()});
+$('#bNote').onclick=()=>{noteMode=!noteMode;render()};
+$('#bDel').onclick=()=>input(0);
+$('#bUndo').onclick=()=>{if(!S.hist.length||S.done)return;[S.user,S.notes]=JSON.parse(S.hist.pop());wrongShown=false;render();save()};
+$('#bCheck').onclick=()=>{if(S.done)return;wrongShown=true;render()};
+$('#bHint').onclick=()=>{
+  if(S.done)return;
+  let t=sel&&!S.lock[sel[0]][sel[1]]&&S.user[sel[0]][sel[1]]!==S.sol[sel[0]][sel[1]]?sel:null;
+  if(!t){const opts=whiteCells(S.g).filter(([r,c])=>S.user[r][c]!==S.sol[r][c]);if(!opts.length)return;t=opts[Math.random()*opts.length|0]}
+  snap();const[r,c]=t;S.user[r][c]=S.sol[r][c];S.notes[r][c]=0;S.lock[r][c]=1;S.hints++;S.t+=15;sel=t;afterChange()};
+$('#bNew').onclick=()=>startGame(S.lv);
+$('#again').onclick=()=>startGame(S.lv);
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>startGame(b.dataset.lv));
+document.addEventListener('keydown',e=>{
+  if(!S||e.altKey||e.metaKey&&e.key!=='z')return;
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();$('#bUndo').click();return}
+  if(e.ctrlKey)return;
+  const k=e.key;
+  if(/^[1-9]$/.test(k))input(+k);
+  else if(k==='Backspace'||k==='Delete'||k==='0')input(0);
+  else if(k==='n'||k==='N'){noteMode=!noteMode;render()}
+  else if(k==='ArrowUp'){e.preventDefault();move(-1,0)}
+  else if(k==='ArrowDown'){e.preventDefault();move(1,0)}
+  else if(k==='ArrowLeft'){e.preventDefault();move(0,-1)}
+  else if(k==='ArrowRight'){e.preventDefault();move(0,1)}
+});
+timer=setInterval(()=>{if(S&&!S.done&&!document.hidden&&!$('#busy').classList.contains('on')){S.t++;$('#time').textContent=fmt(S.t);if(S.t%5===0)save()}},1000);
+
+if('serviceWorker'in navigator&&isSecureContext&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+const saved=store.get('kakuro-save');
+if(saved&&saved.g&&saved.runs&&LV[saved.lv]){if(!saved.hist)saved.hist=[];startGame(saved.lv,saved)}else startGame('kolay');
+}
+</script>
+</body>
+</html>
