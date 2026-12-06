@@ -93,8 +93,8 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
  header{width:100%;padding:8px 12px 4px;gap:10px;flex-wrap:nowrap}
  h1{font-size:28px}
  .seg{width:auto;flex:1;max-width:280px;margin-left:auto}.seg button{flex:1}.seg button{min-height:40px;font-size:15px;padding:0 6px}
- main{flex:1;padding:6px 10px 10px;gap:10px;align-content:start}
- .wrap{width:min(100%,max(240px,calc(100dvh - 360px - env(safe-area-inset-top) - env(safe-area-inset-bottom))))}
+ main{flex:1;width:100%;padding:6px 10px 10px;gap:10px;align-content:start}
+ .wrap{width:min(100%,max(240px,calc(100dvh - 270px - env(safe-area-inset-top) - env(safe-area-inset-bottom))))}
  aside{gap:8px}
  .stats{padding:4px 12px;border-radius:10px}.stats b{font-size:18px}.stats br{display:none}.stats>div{display:flex;gap:10px;align-items:baseline}
  .pad{gap:6px}.pad button{min-height:46px;font-size:21px}
@@ -128,7 +128,6 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
       <button id="bUndo">Geri al</button>
       <button id="bNew">Yeni</button>
     </div>
-    <div class="combo" id="combo"><h3>Olası kombinasyonlar</h3><p class="help">Bir kutu seç; o kutunun satır ve sütun toplamları için olası rakam grupları burada görünür.</p></div>
     <p class="help">Klavye: 1–9 yaz, ok tuşlarıyla gez, N ile not modu, Sil/Backspace ile temizle, Ctrl+Z geri al.</p>
   </aside>
 </main>
@@ -276,19 +275,7 @@ function render(){
     d.setAttribute('aria-label',`Satır ${r} sütun ${c}${v?', '+v:', boş'}`)}
   $('#time').textContent=fmt(S.t);
   $('#bNote').setAttribute('aria-pressed',noteMode);
-  renderCombos();
   return status;
-}
-function renderCombos(){
-  const box=$('#combo');
-  if(!sel){box.innerHTML='<h3>Olası kombinasyonlar</h3><p class="help">Bir kutu seç; o kutunun satır ve sütun toplamları için olası rakam grupları burada görünür.</p>';return}
-  const a=cr[sel[0]][sel[1]];let h='<h3>Olası kombinasyonlar</h3>';
-  for(const[i,lab]of[[a.h,'Yatay'],[a.v,'Dikey']]){const R=S.runs[i];
-    const have=R.cells.map(([r,c])=>S.user[r][c]).filter(Boolean);
-    const cs=combos(R.sum,R.cells.length);
-    h+=`<div class="row"><span class="lab">${lab}: ${R.sum} / ${R.cells.length} kutu</span>`+
-      cs.slice(0,14).map(x=>`<span class="chip${have.every(v=>x.includes(v))?'':' off'}">${x.join(' ')}</span>`).join('')+(cs.length>14?`<span class="chip">+${cs.length-14}</span>`:'')+'</div>'}
-  box.innerHTML=h;
 }
 function snap(){S.hist.push(JSON.stringify([S.user,S.notes]));if(S.hist.length>200)S.hist.shift()}
 const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
