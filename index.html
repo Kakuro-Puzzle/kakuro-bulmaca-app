@@ -65,8 +65,8 @@ aside{display:grid;gap:14px}
 .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .pad button,.tools button{border:0;background:var(--btn);color:var(--ink);font:500 22px Rubik,sans-serif;min-height:52px;border-radius:12px;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,30,.35)}
 .pad button:active,.tools button:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,30,.35)}
-.tools{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.tools button{font-size:14px;min-height:46px}
+.tools{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.tools button{font-size:13px;min-height:46px;padding:0 2px}
 .tools button[aria-pressed=true]{background:var(--acc);color:var(--cellInk)}
 button{touch-action:manipulation}
 button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
@@ -98,7 +98,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
  aside{gap:8px}
  .stats{padding:4px 12px;border-radius:10px}.stats b{font-size:18px}.stats br{display:none}.stats>div{display:flex;gap:10px;align-items:baseline}
  .pad{gap:6px}.pad button{min-height:46px;font-size:21px}
- .tools{grid-template-columns:repeat(6,1fr);gap:6px}.tools button{font-size:12px;min-height:42px;padding:0 2px;line-height:1.1}
+ .tools{grid-template-columns:repeat(5,1fr);gap:6px}.tools button{font-size:12px;min-height:42px;padding:0 2px;line-height:1.1}
  .combo{padding:6px 10px;min-height:0;font-size:13px}.combo .row{white-space:nowrap;overflow-x:auto;scrollbar-width:none}.combo .row::-webkit-scrollbar{display:none}.combo .chip{margin-bottom:0}.combo h3{display:none}.combo .row{margin-bottom:4px}.combo .lab{display:inline;margin-right:6px}
  .combo .help{font-size:13px}
  aside>p.help{display:none}
@@ -127,7 +127,6 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
       <button id="bDel">Sil</button>
       <button id="bUndo">Geri al</button>
       <button id="bCheck">Kontrol</button>
-      <button id="bHint">İpucu</button>
       <button id="bNew">Yeni</button>
     </div>
     <div class="combo" id="combo"><h3>Olası kombinasyonlar</h3><p class="help">Bir kutu seç; o kutunun satır ve sütun toplamları için olası rakam grupları burada görünür.</p></div>
@@ -314,7 +313,7 @@ function afterChange(){
 }
 function showWin(){
   const b=(store.get('kakuro-best')||{})[S.lv];
-  $('#overTxt').textContent=`${LV[S.lv].name} bulmacayı ${fmt(S.t)} sürede çözdün`+(S.hints?` (${S.hints} ipucu)`:'')+(b?`. En iyi süren: ${fmt(b)}.`:'.');
+  $('#overTxt').textContent=`${LV[S.lv].name} bulmacayı ${fmt(S.t)} sürede çözdün`+(b?`. En iyi süren: ${fmt(b)}.`:'.');
   $('#best').textContent=b?'En iyi: '+fmt(b):'';
   $('#over').classList.add('on');
 }
@@ -332,11 +331,6 @@ $('#bNote').onclick=()=>{noteMode=!noteMode;render()};
 $('#bDel').onclick=()=>input(0);
 $('#bUndo').onclick=()=>{if(!S.hist.length||S.done)return;[S.user,S.notes]=JSON.parse(S.hist.pop());wrongShown=false;render();save()};
 $('#bCheck').onclick=()=>{if(S.done)return;wrongShown=true;render()};
-$('#bHint').onclick=()=>{
-  if(S.done)return;
-  let t=sel&&!S.lock[sel[0]][sel[1]]&&S.user[sel[0]][sel[1]]!==S.sol[sel[0]][sel[1]]?sel:null;
-  if(!t){const opts=whiteCells(S.g).filter(([r,c])=>S.user[r][c]!==S.sol[r][c]);if(!opts.length)return;t=opts[Math.random()*opts.length|0]}
-  snap();const[r,c]=t;S.user[r][c]=S.sol[r][c];S.notes[r][c]=0;S.lock[r][c]=1;S.hints++;S.t+=15;sel=t;afterChange()};
 $('#bNew').onclick=()=>startGame(S.lv);
 $('#again').onclick=()=>startGame(S.lv);
 document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>startGame(b.dataset.lv));
