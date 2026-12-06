@@ -1,5 +1,5 @@
 // Kakuro: uygulama dosyalarını önbelleğe alır, internetsiz açılır.
-const CACHE = 'kakuro-v4';
+const CACHE = 'kakuro-v5';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png',
