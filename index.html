@@ -77,12 +77,14 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .chip{display:inline-block;margin:0 4px 4px 0;padding:2px 8px;border-radius:8px;background:rgba(255,255,255,.14);font-variant-numeric:tabular-nums;white-space:nowrap}
 .chip.off{opacity:.3;text-decoration:line-through}
 .help{color:var(--muted);font-size:14px;margin:0}
-#over{position:absolute;inset:0;display:none;place-items:center;background:rgba(8,14,60,.72);border-radius:12px;backdrop-filter:blur(2px)}
-#over.on{display:grid}
-#over div{background:var(--cell);color:var(--cellInk);border-radius:16px;padding:24px 28px;text-align:center;max-width:86%;box-shadow:0 20px 40px rgba(0,0,0,.4)}
-#over h2{margin:0 0 6px;font-size:32px;line-height:1.1}
-#over p{margin:0 0 16px}
-#over button{border:0;background:var(--acc);color:var(--cellInk);font:500 16px Rubik,sans-serif;min-height:44px;padding:0 20px;border-radius:10px;cursor:pointer}
+#over,#ask{position:absolute;inset:0;display:none;place-items:center;background:rgba(8,14,60,.72);border-radius:12px;backdrop-filter:blur(2px)}
+#over.on,#ask.on{display:grid}
+#over div,#ask div{background:var(--cell);color:var(--cellInk);border-radius:16px;padding:24px 28px;text-align:center;max-width:86%;box-shadow:0 20px 40px rgba(0,0,0,.4)}
+#over h2,#ask h2{margin:0 0 6px;font-size:32px;line-height:1.1}
+#over p,#ask p{margin:0 0 16px}
+#over button,#ask button{border:0;background:var(--acc);color:var(--cellInk);font:500 16px Rubik,sans-serif;min-height:44px;padding:0 20px;border-radius:10px;cursor:pointer}
+#ask .btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:0}
+#ask #askNo{background:transparent;box-shadow:inset 0 0 0 2px currentColor}
 #busy{position:absolute;inset:0;display:none;place-items:center;font-size:18px;background:rgba(8,14,60,.55);border-radius:12px}
 #busy.on{display:grid}
 @media(prefers-reduced-motion:no-preference){.w.win{animation:pop .5s ease both}@keyframes pop{50%{transform:scale(1.12);background:var(--acc)}}}
@@ -119,6 +121,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
     <div id="board" aria-label="Kakuro tahtası"></div>
     <div id="busy">Bulmaca hazırlanıyor…</div>
     <div id="over"><div><h2>Tebrikler!</h2><p id="overTxt"></p><button id="again">Yeni bulmaca</button></div></div>
+    <div id="ask" role="alertdialog" aria-labelledby="askH" aria-describedby="askTxt"><div><h2 id="askH">Yeni bulmaca?</h2><p id="askTxt"></p><p class="btns"><button id="askNo">Vazgeç</button><button id="askYes">Yeni bulmaca</button></p></div></div>
   </div>
   <aside>
     <div class="stats"><div><span id="lvName">Kolay</span><br><b id="time">00:00</b></div><span id="best"></span></div>
@@ -223,10 +226,20 @@ function generate(lv){
 function combos(sum,len){const o=[];const go=(start,k,s,acc)=>{if(k===0){if(s===0)o.push(acc.slice());return}for(let d=start;d<=9&&d<=s;d++){acc.push(d);go(d+1,k-1,s-d,acc);acc.pop()}};go(1,len,sum,[]);return o}
 
 /* ---------- Durum ---------- */
-let S=null,sel=null,noteMode=false,cr=null,els=[],timer=null,wrongShown=false;
+let S=null,pendingLv=null,sel=null,noteMode=false,cr=null,els=[],timer=null,wrongShown=false;
 const board=$('#board');
 const fmt=t=>String(t/60|0).padStart(2,'0')+':'+String(t%60).padStart(2,'0');
 function save(){store.set('kakuro-save',S)}
+const asking=()=>$('#ask').classList.contains('on');
+const inProgress=()=>S&&!S.done&&(S.user.some(r=>r.some(Boolean))||S.notes.some(r=>r.some(Boolean)));
+// Başlanmış bir bulmaca varken yenisine geçmeden önce sor.
+function askNew(lv){
+  if(!inProgress())return startGame(lv);
+  pendingLv=lv;
+  $('#askTxt').textContent=lv===S.lv?'Bu bulmacadaki ilerlemen silinecek.':`${LV[lv].name} seviyesine geçersen bu bulmacadaki ilerlemen silinecek.`;
+  $('#ask').classList.add('on');$('#askNo').focus();
+}
+function closeAsk(){$('#ask').classList.remove('on');pendingLv=null}
 function startGame(lv,saved){
   $('#over').classList.remove('on');
   const go=()=>{
@@ -281,7 +294,7 @@ function render(){
 function snap(){S.hist.push(JSON.stringify([S.user,S.notes]));if(S.hist.length>200)S.hist.shift()}
 const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 function input(d){
-  if(!sel||S.done)return;const[r,c]=sel;if(S.lock[r][c])return;
+  if(!sel||S.done||asking())return;const[r,c]=sel;if(S.lock[r][c])return;
   wrongShown=false;snap();
   if(d===0){S.user[r][c]=0;S.notes[r][c]=0}
   else if(noteMode&&!S.user[r][c]){S.notes[r][c]^=1<<d}
@@ -317,10 +330,13 @@ board.addEventListener('click',e=>{const d=e.target.closest('.w');if(!d||S.done)
 $('#bNote').onclick=()=>{noteMode=!noteMode;render()};
 $('#bDel').onclick=()=>input(0);
 $('#bUndo').onclick=()=>{if(!S.hist.length||S.done)return;[S.user,S.notes]=JSON.parse(S.hist.pop());wrongShown=false;render();save()};
-$('#bNew').onclick=()=>startGame(S.lv);
+$('#bNew').onclick=()=>askNew(S.lv);
+$('#askNo').onclick=closeAsk;
+$('#askYes').onclick=()=>{const lv=pendingLv;closeAsk();startGame(lv)};
 $('#again').onclick=()=>startGame(S.lv);
-document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>startGame(b.dataset.lv));
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>askNew(b.dataset.lv));
 document.addEventListener('keydown',e=>{
+  if(asking()){if(e.key==='Escape')closeAsk();return}
   if(!S||e.altKey||e.metaKey&&e.key!=='z')return;
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();$('#bUndo').click();return}
   if(e.ctrlKey)return;
@@ -337,7 +353,7 @@ document.addEventListener('keydown',e=>{
 document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('dblclick',e=>e.preventDefault());
 document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
-timer=setInterval(()=>{if(S&&!S.done&&!document.hidden&&!$('#busy').classList.contains('on')){S.t++;$('#time').textContent=fmt(S.t);if(S.t%5===0)save()}},1000);
+timer=setInterval(()=>{if(S&&!S.done&&!document.hidden&&!asking()&&!$('#busy').classList.contains('on')){S.t++;$('#time').textContent=fmt(S.t);if(S.t%5===0)save()}},1000);
 
 if('serviceWorker'in navigator&&isSecureContext&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 const saved=store.get('kakuro-save');
